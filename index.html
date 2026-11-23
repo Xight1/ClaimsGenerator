@@ -18,6 +18,7 @@
       </button>
       <nav class="topbar-nav" aria-label="Primary navigation">
         <button type="button" class="active" onclick="setClaimTypeFromShortcut('gas')">Gas</button>
+        <button type="button" onclick="setClaimTypeFromShortcut('fiber')">Fiber Optic</button>
         <button type="button" onclick="setClaimTypeFromShortcut('streetlight')">Streetlight</button>
         <button type="button" onclick="setClaimTypeFromShortcut('followup')">Follow Up</button>
         <button type="button" onclick="setClaimTypeFromShortcut('escalation')">Escalation</button>
@@ -34,7 +35,7 @@
       <header class="app-header app-header-centered">
         <div class="header-title-block">
           <h1>Claims Generator</h1>
-          <span class="app-version" id="appVersion">v2026-09-17 - Beta</span>
+          <span class="app-version" id="appVersion">v2026-11-23 - Beta</span>
         </div>
         <div class="template-cue header-template-cue" id="selectedTemplateIndicator">
           <span>Selected Template</span>
@@ -46,6 +47,7 @@
         <section class="form-panel">
           <select id="claimType" class="hidden-control" onchange="handleClaimTypeChange()" aria-hidden="true" tabindex="-1">
             <option value="gas">Gas</option>
+            <option value="fiber">Fiber Optic Communications</option>
             <option value="streetlight">Streetlight Claim</option>
             <option value="followup">Follow Up</option>
             <option value="escalation">Escalation of Claim</option>

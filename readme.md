@@ -1,4 +1,8 @@
-# Claims Generator v2026-09-17 - Beta
+# Claims Generator v2026-11-23 - Beta
+
+## 2026-11-23 — Fiber Optic Communications
+
+Added a Fiber Optic tab immediately after Gas, with Fiber Optic Communications retained as the selected-template label. It uses the same required fields, attachment options, completion indicator, and payment/dispute workflow as Gas, with fiber-specific incident guidance and damage wording. Brightspeed, Verizon, and CenturyLink are available in every client dropdown. Existing payment instructions are reused unchanged; confirm they apply to each new client before sending. Testing is text-based; browser layout has not been verified for this update.
 
 ## 2026-09-17 — Shortened tab labels
 

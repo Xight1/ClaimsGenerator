@@ -27,6 +27,9 @@ const clientField = {
     { value: 'Delta Utilities', text: 'Delta Utilities' },
     { value: 'One Gas', text: 'One Gas' },
     { value: 'Northwestern Energy', text: 'Northwestern Energy' },
+    { value: 'Brightspeed', text: 'Brightspeed' },
+    { value: 'Verizon', text: 'Verizon' },
+    { value: 'CenturyLink', text: 'CenturyLink' },
     { value: 'custom', text: 'Custom Client' }
   ],
   customInput: {
@@ -61,10 +64,10 @@ const sharedFields = [
   }
 ];
 
-const fields = {
-  gas: [
+function buildFacilityFields(incidentPlaceholder) {
+  return [
     ...sharedFields,
-    { label: 'Incident Details', id: 'incidentDetails', type: 'textarea', rows: 5, placeholder: 'the contractor struck the gas main while performing excavation at the listed address.', required: true },
+    { label: 'Incident Details', id: 'incidentDetails', type: 'textarea', rows: 5, placeholder: incidentPlaceholder, required: true },
     { type: 'section-title', label: 'Attachments' },
     { label: 'Attachments', type: 'checkbox-group', options: [
       { id: 'hasLetter', text: 'Demand Letter' },
@@ -72,7 +75,12 @@ const fields = {
       { id: 'hasReport', text: 'Damage Report' },
       { id: 'hasTicket', text: 'Locate Ticket' }
     ] }
-  ],
+  ];
+}
+
+const fields = {
+  gas: buildFacilityFields('the contractor struck the gas main while performing excavation at the listed address.'),
+  fiber: buildFacilityFields('the contractor damaged the fiber optic communications cable while performing excavation at the listed address.'),
   streetlight: [
     ...sharedFields,
     { label: 'Locate Ticket #', id: 'locateTicket', placeholder: 'e.g. 2024-00987', required: true },
@@ -546,11 +554,11 @@ function composeEmail() {
   const hasPhotos = $('hasPhotos')?.checked;
   const hasReport = $('hasReport')?.checked;
   const hasTicket = $('hasTicket')?.checked;
-  const damagedProperty = type === 'gas' ? 'a gas facility' : 'a streetlight';
+  const damagedProperty = { gas: 'a gas facility', fiber: 'fiber optic communications', streetlight: 'a streetlight' }[type];
   const claimGreetingLine = recipient ? `Good ${greetingWord.toLowerCase()}, ${recipient},` : `Good ${greetingWord.toLowerCase()},`;
   let body = `${claimGreetingLine}\n\nMy name is ${senderName}, and I am contacting you on behalf of The Claims Center (TCC), a third-party administrator for ${client}.\n\nWe are reaching out regarding an open claim involving damage to ${damagedProperty}. The damage location is as follows:\n\nIncident Location:\n${damageStreet}\n${damageCity}\n\n`;
 
-  if (type === 'gas') {
+  if (type === 'gas' || type === 'fiber') {
     body += `Based on our client's investigation, the damage appears to have occurred when ${ensureSentenceEnding(getValue('incidentDetails'))}\n\n`;
     body += `The total cost of damages incurred is ${cost}.`;
   } else {
@@ -583,7 +591,7 @@ function updateProgressBar() {
   if (!progress) return;
 
   const type = $('claimType').value;
-  if (!['gas', 'streetlight'].includes(type)) {
+  if (!['gas', 'fiber', 'streetlight'].includes(type)) {
     progress.style.display = 'none';
     return;
   }

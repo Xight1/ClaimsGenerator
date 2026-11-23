@@ -1,10 +1,10 @@
-# Claims Generator v2026-09-17 - Beta
+# Claims Generator v2026-11-23 - Beta
 
 A small static web app for generating claim email text and subjects.
 
 ## Overview
 
-This repository contains a lightweight single-page application that helps build and preview claim-related emails (subject and body) based on several templates (Gas Claim, Streetlight, Escalation, Payment, Follow Up, Insurance, Settlement, Demand Request).
+This repository contains a lightweight single-page application that helps build and preview claim-related emails (subject and body) based on several templates (Gas Claim, Fiber Optic Communications, Streetlight, Escalation, Payment, Follow Up, Insurance, Settlement, Demand Request).
 
 ## Expected file structure
 
