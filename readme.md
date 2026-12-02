@@ -1,5 +1,13 @@
 # Claims Generator v2026-11-23 - Beta
 
+## 2026-12-02 — Additional client
+
+Added Lumen Technologies to every client dropdown. Existing clients and shared payment instructions remain unchanged; confirm those instructions apply before sending.
+
+## 2026-11-23 — Liability and dispute wording
+
+Gas, Fiber Optic, and Streetlight now offer payment or an evidence-based dispute response and invite requests for missing documentation. Initial emails have no requested response date or deadline field; Follow Up and Escalation retain their existing deadline options. Introductions, cost summaries, pending-letter wording, and payment explanations are shorter; the vague escalation warning is removed. Amounts, payee, memo, mailing address, payment link, and the separate Payment Info. template are unchanged.
+
 ## 2026-11-23 — Fiber Optic Communications
 
 Added a Fiber Optic tab immediately after Gas, with Fiber Optic Communications retained as the selected-template label. It uses the same required fields, attachment options, completion indicator, and payment/dispute workflow as Gas, with fiber-specific incident guidance and damage wording. Brightspeed, Verizon, and CenturyLink are available in every client dropdown. Existing payment instructions are reused unchanged; confirm they apply to each new client before sending. Testing is text-based; browser layout has not been verified for this update.

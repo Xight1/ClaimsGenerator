@@ -69,6 +69,7 @@ function commonValues(type) {
     tccClaim: { value: '2MN380316' },
     insuranceClaim: { value: '' },
     cost: { value: '1554.91' },
+    deadlineDate: { value: '2026-11-30' },
     damageStreet: { value: '24500 Cinco Terrace Dr' },
     damageCity: { value: 'Katy, TX' },
     hasLetter: { checked: true },
@@ -138,8 +139,8 @@ test('Gas email uses editable values and includes the dispute path', () => {
   assert.match(body, /open claim involving damage to a gas facility/);
   assert.match(body, /damage appears to have occurred when the contractor struck the gas main/);
   assert.match(body, /I have attached the locate ticket for your review\./);
-  assert.match(body, /If you dispute this claim, please reply with the basis of your dispute/);
-  assert.match(body, /payment, dispute information, or another meaningful response/);
+  assert.match(body, /If you dispute responsibility for the damage or any portion of the amount claimed/);
+  assert.match(body, /We will review the information provided with our client/);
   assert.equal(JSON.stringify(elements), valuesBeforeCompose);
 });
 
@@ -158,7 +159,7 @@ test('Streetlight email preserves punctuation and uses editable values', () => {
   assert.match(body, /associated with directional boring efforts\. Locate Ticket #2573761754/);
   assert.doesNotMatch(body, /efforts\.\./);
   assert.match(body, /most recent ticket filed for the area before our client discovered the damage/);
-  assert.match(body, /If you dispute this claim, please reply with the basis of your dispute/);
+  assert.match(body, /If you dispute responsibility for the damage or any portion of the amount claimed/);
   assert.equal(JSON.stringify(elements), valuesBeforeCompose);
 });
 
@@ -205,7 +206,7 @@ for (const type of ['gas', 'fiber', 'streetlight', 'escalation', 'payment', 'ins
     });
     const client = app.fields[type].find(field => field.id === 'client');
     assert.deepEqual(Array.from(client.options, option => option.value), [
-      'CenterPoint Energy', 'Delta Utilities', 'One Gas', 'Northwestern Energy', 'Brightspeed', 'Verizon', 'CenturyLink', 'custom'
+      'CenterPoint Energy', 'Delta Utilities', 'One Gas', 'Northwestern Energy', 'Brightspeed', 'Verizon', 'CenturyLink', 'Lumen Technologies', 'custom'
     ]);
     assert.equal(client.options.find(option => option.value === 'Northwestern Energy').text, 'Northwestern Energy');
     const { subject, body } = app.composeEmail();
@@ -268,7 +269,7 @@ test('Fiber wording, punctuation, attachments and dispute path follow Gas withou
   assert.match(fiber.body, /when the contractor damaged a fiber optic cable\.\n/);
   assert.match(fiber.body, /I have attached the damage photos, the damage report, and the locate ticket/);
   assert.match(fiber.body, /Please see the attached demand letter/);
-  assert.match(fiber.body, /If you dispute this claim/);
+  assert.match(fiber.body, /If you dispute responsibility/);
   assert.doesNotMatch(fiber.body, /gas facility|gas main|streetlight|Locate Ticket #|\[fill in\]/);
   elements.claimType.value = 'gas';
   const gas = app.composeEmail();
@@ -277,11 +278,11 @@ test('Fiber wording, punctuation, attachments and dispute path follow Gas withou
   elements.claimType.value = 'fiber';
   for (const id of ['hasLetter', 'hasPhotos', 'hasReport', 'hasTicket']) elements[id].checked = false;
   const withoutAttachments = app.composeEmail().body;
-  assert.match(withoutAttachments, /demand letter is still being generated/);
-  assert.doesNotMatch(withoutAttachments, /I have attached|Please see the attached|locate ticket/i);
+  assert.match(withoutAttachments, /demand letter is pending/);
+  assert.doesNotMatch(withoutAttachments, /I have attached|Please see the attached/i);
 });
 
-for (const clientName of ['Brightspeed', 'Verizon', 'CenturyLink']) {
+for (const clientName of ['Brightspeed', 'Verizon', 'CenturyLink', 'Lumen Technologies']) {
   for (const type of ['gas', 'fiber', 'streetlight', 'escalation', 'payment', 'insurance']) {
     test(`${clientName} is selectable and used by ${type}`, () => {
       const { app } = createApp({ ...commonValues(type), client: { value: clientName } });
@@ -322,6 +323,84 @@ test('Fiber validation and progress require sender, incident, claim details and 
   app.updateProgressBar();
   assert.equal(elements.formProgressText.textContent, '7 of 8 required fields complete');
 });
+
+for (const type of ['gas', 'fiber', 'streetlight']) {
+  test(`${type} includes actionable dispute and response language before payment instructions`, () => {
+    const { app, elements } = createApp(commonValues(type));
+    const { body } = app.composeEmail();
+    const wording = 'If you wish to resolve this claim through payment, please follow the payment instructions below and advise when payment is expected.';
+    assert.equal(body.split(wording).length, 2);
+    assert.ok(body.indexOf(wording) < body.indexOf('Payment Instructions:'));
+    assert.match(body, /If you dispute responsibility for the damage or any portion of the amount claimed/);
+    assert.match(body, /photographs, videos, locate tickets and responses, work records/);
+    assert.match(body, /We will review the information provided with our client/);
+    assert.match(body, /If you need additional documentation from us/);
+    assert.doesNotMatch(body, /Please respond by|anticipated response date|11\/30\/26/);
+    assert.doesNotMatch(body, /If accepting liability|If disputing, then|limited window|escalated for further recovery|To resolve this matter, please remit/);
+    assert.match(body, /\$1,554\.91/);
+    assert.match(body, /Payee: CenterPoint Energy/);
+    assert.match(body, /master\/reference #2MN380316/);
+    assert.match(body, /Memo: CenterPoint Energy #SR2026275140-RR \| TCC #2MN380316/);
+    assert.match(body, /P\.O\. Box 270410\nMinneapolis, MN 55427/);
+    assert.match(body, /www\.theclaimscenter\.com\/payments/);
+    assert.equal(collectFieldIds(app.fields[type]).includes('deadlineDate'), false);
+    elements.deadlineDate.value = '2026-12-02';
+    assert.equal(app.composeEmail().body, body);
+    delete elements.deadlineDate;
+    assert.equal(app.composeEmail().body, body);
+  });
+}
+
+test('Follow-up and escalation retain their deadline fields and wording', () => {
+  const { app, elements } = createApp({
+    ...commonValues('followup'), hasSoftDeadline: { checked: true }
+  });
+  assert.ok(collectFieldIds(app.fields.followup).includes('deadlineDate'));
+  assert.ok(collectFieldIds(app.fields.escalation).includes('deadlineDate'));
+  assert.match(app.composeEmail().body, /please send an update by 11\/30\/26/);
+  elements.hasSoftDeadline.checked = false;
+  assert.doesNotMatch(app.composeEmail().body, /11\/30\/26/);
+  elements.claimType.value = 'escalation';
+  assert.match(app.composeEmail().body, /If no response is received by 11\/30\/26/);
+});
+
+for (const type of ['gas', 'fiber', 'streetlight']) {
+  test(`${type} retains the original check-payment paragraph`, () => {
+    const { app } = createApp(commonValues(type));
+    const { body } = app.composeEmail();
+    const paragraph = 'If paying by check, please reference both CenterPoint Energy claim #SR2026275140-RR and TCC File #2MN380316 on the check. Once the check has been mailed, please provide images of the front and back so we can verify that payment was issued and ensure it is applied promptly.';
+    assert.equal(body.split(paragraph).length, 2);
+    assert.doesNotMatch(body, /Include both claim numbers on your check|help us track and apply payment/);
+  });
+}
+
+test('Payment-only template retains its existing payment request', () => {
+  const { app } = createApp(commonValues('payment'));
+  const { body } = app.composeEmail();
+  assert.match(body, /^To resolve this matter, please remit payment in the amount of \$1,554\.91/);
+  assert.doesNotMatch(body, /If accepting liability|If disputing/);
+});
+
+for (const type of ['gas', 'fiber', 'streetlight']) {
+  test(`${type} separates demand-letter status from the cost with a new line`, () => {
+    const { app, elements } = createApp(commonValues(type));
+    const costLabel = type === 'streetlight' ? 'Total repair cost' : 'Total damages';
+    for (const cost of ['1554.91', '']) {
+      elements.cost.value = cost;
+      const amount = cost ? '$1,554.91' : '[fill in]';
+      for (const attached of [true, false]) {
+        elements.hasLetter.checked = attached;
+        const sentence = attached
+          ? 'Please see the attached demand letter.'
+          : 'The demand letter is pending; we will provide it when available.';
+        const { body } = app.composeEmail();
+        assert.ok(body.includes(`${costLabel}: ${amount}.\n${sentence}`));
+        assert.equal(body.split(`${costLabel}:`).length, 2);
+        assert.equal(body.split(sentence).length, 2);
+      }
+    }
+  });
+}
 
 test('Current version matches the Beta release date', () => {
   const expectedVersion = 'v2026-11-23 - Beta';
