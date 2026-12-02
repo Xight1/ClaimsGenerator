@@ -40,6 +40,17 @@ const clientField = {
   }
 };
 
+const utilityClients = ['CenterPoint Energy', 'Delta Utilities', 'One Gas', 'Northwestern Energy'];
+const fiberClients = ['Brightspeed', 'Verizon', 'CenturyLink', 'Lumen Technologies'];
+const utilityClientField = {
+  ...clientField,
+  options: clientField.options.filter(option => utilityClients.includes(option.value) || option.value === 'custom')
+};
+const fiberClientField = {
+  ...clientField,
+  options: clientField.options.filter(option => fiberClients.includes(option.value) || option.value === 'custom')
+};
+
 const claimNumberRow = {
   type: 'row',
   fields: [
@@ -51,7 +62,7 @@ const claimNumberRow = {
 const sharedFields = [
   { type: 'section-title', label: 'Contact' },
   { label: "Recipient's Name", id: 'recipient', placeholder: 'e.g. Jane Smith' },
-  clientField,
+  utilityClientField,
   { type: 'section-title', label: 'Claim Details' },
   claimNumberRow,
   { label: 'Total Cost of Damages ($)', id: 'cost', placeholder: 'e.g. 1500.00', required: true },
@@ -65,9 +76,9 @@ const sharedFields = [
   }
 ];
 
-function buildFacilityFields(incidentPlaceholder) {
+function buildFacilityFields(incidentPlaceholder, selectedClientField = utilityClientField) {
   return [
-    ...sharedFields,
+    ...sharedFields.map(field => field.id === 'client' ? selectedClientField : field),
     { label: 'Incident Details', id: 'incidentDetails', type: 'textarea', rows: 5, placeholder: incidentPlaceholder, required: true },
     { type: 'section-title', label: 'Attachments' },
     { label: 'Attachments', type: 'checkbox-group', options: [
@@ -81,7 +92,7 @@ function buildFacilityFields(incidentPlaceholder) {
 
 const fields = {
   gas: buildFacilityFields('the contractor struck the gas main while performing excavation at the listed address.'),
-  fiber: buildFacilityFields('the contractor damaged the fiber optic communications cable while performing excavation at the listed address.'),
+  fiber: buildFacilityFields('the contractor damaged the fiber optic communications cable while performing excavation at the listed address.', fiberClientField),
   streetlight: [
     ...sharedFields,
     { label: 'Locate Ticket #', id: 'locateTicket', placeholder: 'e.g. 2024-00987', required: true },
@@ -159,7 +170,10 @@ function savePreserved(id) {
 function restorePreserved() {
   sharedIds.forEach((id) => {
     const el = $(id);
-    if (el && preserved[id] !== undefined) el.value = preserved[id];
+    if (el && preserved[id] !== undefined) {
+      if (id === 'client' && !Array.from(el.options).some(option => option.value === preserved[id])) return;
+      el.value = preserved[id];
+    }
   });
 }
 
@@ -650,7 +664,10 @@ function applySavedDefaultsToCurrentForm() {
   const defaults = getSavedDefaults();
   const sender = $('senderName');
   if (sender && defaults.senderName && !sender.value) sender.value = defaults.senderName;
-  if ($('client') && defaults.client) $('client').value = defaults.client;
+  const client = $('client');
+  if (client && defaults.client && Array.from(client.options).some(option => option.value === defaults.client)) {
+    client.value = defaults.client;
+  }
   if ($('customClient') && defaults.customClient) $('customClient').value = defaults.customClient;
   $('client')?.dispatchEvent(new Event('change'));
 }

@@ -1,5 +1,9 @@
 # Claims Generator v2026-11-23 - Beta
 
+## 2026-12-02 — Client lists by template
+
+Gas and Streetlight list CenterPoint Energy, Delta Utilities, One Gas, and Northwestern Energy. Fiber Optic lists Brightspeed, Verizon, CenturyLink, and Lumen Technologies. All three retain Custom Client and its manual name field. Other client dropdowns retain the full list. When a saved or previous client is unavailable in the new tab, it is skipped rather than leaving a blank selection; the tab's first client remains selected unless an available saved selection applies.
+
 ## 2026-12-02 — Additional client
 
 Added Lumen Technologies to every client dropdown. Existing clients and shared payment instructions remain unchanged; confirm those instructions apply before sending.

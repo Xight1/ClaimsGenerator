@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const projectRoot = path.resolve(__dirname, '..');
 const appSource = fs.readFileSync(path.join(projectRoot, 'assets/js/app.js'), 'utf8');
 
-function createApp(initialValues) {
+function createApp(initialValues, savedDefaults = null) {
   const elements = Object.fromEntries(
     Object.entries(initialValues).map(([id, properties]) => [
       id,
@@ -18,6 +18,7 @@ function createApp(initialValues) {
         style: {},
         dataset: {},
         classList: { add() {}, remove() {}, toggle() {} },
+        dispatchEvent() {},
         ...properties
       }
     ])
@@ -25,6 +26,7 @@ function createApp(initialValues) {
 
   const context = vm.createContext({
     console,
+    Event,
     document: {
       addEventListener() {},
       querySelector() { return null; },
@@ -39,7 +41,7 @@ function createApp(initialValues) {
     },
     localStorage: {
       getItem() {
-        return null;
+        return JSON.stringify(savedDefaults);
       },
       setItem() {}
     },
@@ -51,7 +53,7 @@ function createApp(initialValues) {
   });
 
   vm.runInContext(
-    `${appSource}\nglobalThis.__app = { composeEmail, ensureSentenceEnding, fields, validate, updateProgressBar };`,
+    `${appSource}\nglobalThis.__app = { composeEmail, ensureSentenceEnding, fields, validate, updateProgressBar, savePreserved, restorePreserved, applySavedDefaultsToCurrentForm };`,
     context
   );
 
@@ -198,16 +200,16 @@ test('Insurance pending text toggles without changing subject or other body text
   assert.deepEqual(app.composeEmail(), original);
 });
 
-for (const type of ['gas', 'fiber', 'streetlight', 'escalation', 'payment', 'insurance']) {
+for (const type of ['gas', 'streetlight', 'escalation', 'payment', 'insurance']) {
   test(`${type} offers Northwestern Energy and uses it in generated output`, () => {
     const { app } = createApp({
       ...commonValues(type),
       client: { value: 'Northwestern Energy' }
     });
     const client = app.fields[type].find(field => field.id === 'client');
-    assert.deepEqual(Array.from(client.options, option => option.value), [
-      'CenterPoint Energy', 'Delta Utilities', 'One Gas', 'Northwestern Energy', 'Brightspeed', 'Verizon', 'CenturyLink', 'Lumen Technologies', 'custom'
-    ]);
+    const expectedClients = ['CenterPoint Energy', 'Delta Utilities', 'One Gas', 'Northwestern Energy'];
+    if (!['gas', 'streetlight'].includes(type)) expectedClients.push('Brightspeed', 'Verizon', 'CenturyLink', 'Lumen Technologies');
+    assert.deepEqual(Array.from(client.options, option => option.value), [...expectedClients, 'custom']);
     assert.equal(client.options.find(option => option.value === 'Northwestern Energy').text, 'Northwestern Energy');
     const { subject, body } = app.composeEmail();
     assert.match(subject, /Northwestern Energy # SR2026275140-RR/);
@@ -283,7 +285,7 @@ test('Fiber wording, punctuation, attachments and dispute path follow Gas withou
 });
 
 for (const clientName of ['Brightspeed', 'Verizon', 'CenturyLink', 'Lumen Technologies']) {
-  for (const type of ['gas', 'fiber', 'streetlight', 'escalation', 'payment', 'insurance']) {
+  for (const type of ['fiber', 'escalation', 'payment', 'insurance']) {
     test(`${clientName} is selectable and used by ${type}`, () => {
       const { app } = createApp({ ...commonValues(type), client: { value: clientName } });
       const options = app.fields[type].find(field => field.id === 'client').options;
@@ -401,6 +403,71 @@ for (const type of ['gas', 'fiber', 'streetlight']) {
     }
   });
 }
+
+for (const type of ['gas', 'streetlight', 'fiber']) {
+  test(`${type} has only its approved clients plus a working Custom Client`, () => {
+    const { app, elements } = createApp({
+      ...commonValues(type), client: { value: 'custom' }, customClient: { value: 'Example Client' },
+      validationBanner: {}
+    });
+    const field = app.fields[type].find(field => field.id === 'client');
+    const expected = type === 'fiber'
+      ? ['Brightspeed', 'Verizon', 'CenturyLink', 'Lumen Technologies', 'custom']
+      : ['CenterPoint Energy', 'Delta Utilities', 'One Gas', 'Northwestern Energy', 'custom'];
+    assert.deepEqual(Array.from(field.options, option => option.value), expected);
+    assert.equal(field.options.find(option => option.value === 'custom').text, 'Custom Client');
+    assert.equal(field.customInput.id, 'customClient');
+    const output = app.composeEmail();
+    assert.ok(output.subject.includes('Example Client'));
+    assert.ok(output.body.includes('Payee: Example Client'));
+    elements.customClient.dataset.required = 'true';
+    assert.equal(app.validate(), true);
+    elements.customClient.value = '';
+    assert.equal(app.validate(), false);
+  });
+}
+
+for (const [from, to, previous, expected] of [
+  ['gas', 'fiber', 'Delta Utilities', 'Brightspeed'],
+  ['fiber', 'gas', 'Verizon', 'CenterPoint Energy'],
+  ['fiber', 'streetlight', 'Lumen Technologies', 'CenterPoint Energy'],
+  ['gas', 'streetlight', 'Northwestern Energy', 'Northwestern Energy'],
+  ['fiber', 'payment', 'CenturyLink', 'CenturyLink'],
+  ['gas', 'fiber', 'custom', 'custom']
+]) {
+  test(`Client restoration from ${from} to ${to} handles ${previous}`, () => {
+    const { app, elements } = createApp({
+      ...commonValues(from), client: { value: previous }, customClient: { value: 'Example Client' }
+    }, { client: previous, customClient: 'Example Client' });
+    app.savePreserved();
+    elements.claimType.value = to;
+    const options = app.fields[to].find(field => field.id === 'client').options;
+    let selection = options[0].value;
+    elements.client = {
+      options,
+      get value() { return selection; },
+      set value(value) { selection = options.some(option => option.value === value) ? value : ''; },
+      dispatchEvent() {}
+    };
+    app.restorePreserved();
+    assert.equal(elements.client.value, expected);
+    app.applySavedDefaultsToCurrentForm();
+    assert.equal(elements.client.value, expected);
+    assert.equal(elements.customClient.value, 'Example Client');
+    assert.ok(app.composeEmail().subject.includes(previous === 'custom' ? 'Example Client' : expected));
+  });
+}
+
+test('Unavailable saved client does not overwrite an available preserved selection', () => {
+  const { app, elements } = createApp({
+    ...commonValues('gas'), client: { value: 'One Gas' }
+  }, { client: 'Verizon' });
+  elements.client.options = app.fields.gas.find(field => field.id === 'client').options;
+  app.savePreserved();
+  app.restorePreserved();
+  app.applySavedDefaultsToCurrentForm();
+  assert.equal(elements.client.value, 'One Gas');
+});
 
 test('Current version matches the Beta release date', () => {
   const expectedVersion = 'v2026-11-23 - Beta';
