@@ -1,4 +1,4 @@
-window.CLAIMS_GENERATOR_CONFIG = { version: "v2026-11-23 - Beta" };
+window.CLAIMS_GENERATOR_CONFIG = { version: "v2026-12-02 - Beta" };
 
 (function () {
   // Simple DOM cache helper: caches commonly used elements on DOMContentLoaded

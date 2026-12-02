@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 let previewFrame = 0;
 
 function schedulePreviewUpdate() {
+  if ($('claimType')?.value === 'arrangements') return;
   if (previewFrame) return;
   previewFrame = requestAnimationFrame(() => {
     previewFrame = 0;
@@ -730,6 +731,7 @@ document.addEventListener('blur', (event) => {
 }, true);
 
 document.addEventListener('change', () => {
+  if ($('claimType')?.value === 'arrangements') return;
   normalizeDeadlineInput();
   savePreserved();
   schedulePreviewUpdate();

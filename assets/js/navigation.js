@@ -32,6 +32,14 @@ function updateSelectedTemplateIndicator(value) {
 }
 
 function updateActiveTaskbar(value) {
+  const claimSelect = document.getElementById('claimTemplateSelect');
+  if (claimSelect) {
+    const isClaim = ['gas', 'streetlight', 'fiber'].includes(value);
+    claimSelect.value = isClaim ? value : '';
+    claimSelect.classList.toggle('active', isClaim);
+    if (isClaim) claimSelect.setAttribute('aria-current', 'page');
+    else claimSelect.removeAttribute('aria-current');
+  }
   document.querySelectorAll('.topbar-nav button').forEach((button) => {
     const action = button.getAttribute('onclick') || '';
     const isActive = action.includes(`'${value}'`) || action.includes(`"${value}"`);
@@ -122,10 +130,18 @@ function handleClaimTypeChange() {
   const selectedType = getSelectedClaimType();
   const claimWorkspace = (typeof getCached === 'function' ? getCached('claimWorkspace') : document.getElementById('claimWorkspace'));
   const settlementPanel = selectedType === 'settlement' ? ensureSettlementPanel() : (typeof getCached === 'function' ? getCached('settlementCalculatorPanel') : document.getElementById('settlementCalculatorPanel'));
+  const arrangementsPanel = document.getElementById('paymentArrangementsPanel');
 
   syncClaimTypeSelects(selectedType);
   updateSelectedTemplateIndicator(selectedType);
   updateActiveTaskbar(selectedType);
+
+  if (arrangementsPanel) arrangementsPanel.style.display = selectedType === 'arrangements' ? 'grid' : 'none';
+  if (selectedType === 'arrangements') {
+    if (claimWorkspace) claimWorkspace.style.display = 'none';
+    if (settlementPanel) settlementPanel.style.display = 'none';
+    return;
+  }
 
   if (selectedType === 'settlement') {
     if (claimWorkspace) claimWorkspace.style.display = 'none';
@@ -165,7 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const initialType = claimType?.value || 'gas';
   updateSelectedTemplateIndicator(initialType);
   updateActiveTaskbar(initialType);
-  if (claimType && claimType.value === 'settlement') {
+  if (claimType && ['settlement', 'arrangements'].includes(claimType.value)) {
     handleClaimTypeChange();
   }
 });

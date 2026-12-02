@@ -17,12 +17,19 @@
         <span class="brand-mark">CG</span>
       </button>
       <nav class="topbar-nav" aria-label="Primary navigation">
-        <button type="button" class="active" onclick="setClaimTypeFromShortcut('gas')">Gas</button>
-        <button type="button" onclick="setClaimTypeFromShortcut('fiber')">Fiber Optic</button>
-        <button type="button" onclick="setClaimTypeFromShortcut('streetlight')">Streetlight</button>
+        <label class="topbar-claims" for="claimTemplateSelect">
+          <select id="claimTemplateSelect" class="claim-template-select active" aria-label="Claims" onchange="setClaimTypeFromShortcut(this.value)">
+            <option value="" disabled>Select…</option>
+            <option value="gas" selected>Gas</option>
+            <option value="streetlight">Streetlight</option>
+            <option value="fiber">Fiber Optic</option>
+          </select>
+          <span class="claims-caption" aria-hidden="true">Claims <span class="claims-chevron">▾</span></span>
+        </label>
         <button type="button" onclick="setClaimTypeFromShortcut('followup')">Follow Up</button>
         <button type="button" onclick="setClaimTypeFromShortcut('escalation')">Escalation</button>
         <button type="button" onclick="setClaimTypeFromShortcut('settlement')">Settlement</button>
+        <button type="button" onclick="setClaimTypeFromShortcut('arrangements')">Payment Plans</button>
         <button type="button" onclick="setClaimTypeFromShortcut('payment')">Payment Info.</button>
         <button type="button" onclick="setClaimTypeFromShortcut('insurance')">Insurance Adj.</button>
         <button type="button" onclick="setClaimTypeFromShortcut('demand')">Demand Req.</button>
@@ -35,7 +42,7 @@
       <header class="app-header app-header-centered">
         <div class="header-title-block">
           <h1>Claims Generator</h1>
-          <span class="app-version" id="appVersion">v2026-11-23 - Beta</span>
+          <span class="app-version" id="appVersion">v2026-12-02 - Beta</span>
         </div>
         <div class="template-cue header-template-cue" id="selectedTemplateIndicator">
           <span>Selected Template</span>
@@ -47,11 +54,12 @@
         <section class="form-panel">
           <select id="claimType" class="hidden-control" onchange="handleClaimTypeChange()" aria-hidden="true" tabindex="-1">
             <option value="gas">Gas</option>
-            <option value="fiber">Fiber Optic Communications</option>
             <option value="streetlight">Streetlight Claim</option>
+            <option value="fiber">Fiber Optic Communications</option>
             <option value="followup">Follow Up</option>
             <option value="escalation">Escalation of Claim</option>
             <option value="settlement">Settlement Calculator</option>
+            <option value="arrangements">Payment Arrangements</option>
             <option value="payment">Payment Info.</option>
             <option value="insurance">Insurance Adj.</option>
             <option value="demand">Demand Req.</option>
@@ -100,6 +108,41 @@
       </main>
 
       <div id="settlementMount"></div>
+      <section class="workspace" id="paymentArrangementsPanel" style="display:none;" aria-label="Payment Arrangements">
+        <section class="form-panel">
+          <div class="section-heading">Payment Arrangements</div>
+          <p class="helper-text">Divide the total into 1–120 monthly payments, with no added fees or interest. Any remaining cents are added to the final payment.</p>
+          <div class="section">
+            <label for="arrangementTotal">Total Amount ($)</label>
+            <input type="text" id="arrangementTotal" inputmode="decimal" placeholder="e.g. 1500.00" aria-describedby="arrangementError" />
+          </div>
+          <div class="section">
+            <label for="arrangementMonths">Number of Monthly Payments</label>
+            <input type="number" id="arrangementMonths" min="1" max="120" step="1" placeholder="e.g. 6" aria-describedby="arrangementError" />
+          </div>
+          <div class="section">
+            <label for="arrangementFirstDate">First Payment Date</label>
+            <input type="date" id="arrangementFirstDate" aria-describedby="arrangementError arrangementDateHelp" />
+            <p class="helper-text" id="arrangementDateHelp">Payments fall on this day each month, or the last day of a shorter month. Weekends and holidays are not adjusted.</p>
+          </div>
+          <div id="arrangementError" class="status-box error" role="alert" style="display:none;"></div>
+          <div class="btn-row">
+            <button type="button" class="btn-danger" id="resetArrangementBtn">Reset</button>
+          </div>
+        </section>
+        <section class="preview-panel">
+          <div class="preview-sticky">
+            <div class="preview-label">Payment Plan Summary</div>
+            <div class="subject-box" id="arrangementSummary">Enter a total, number of payments, and first payment date.</div>
+            <div class="preview-label">Proposed Payment Arrangement</div>
+            <div id="arrangementStatement">Complete the fields to generate a payment arrangement.</div>
+            <div class="btn-row preview-actions">
+              <button type="button" class="btn-primary" id="copyArrangementBtn" disabled>Copy Payment Arrangement</button>
+              <span class="copy-feedback" id="arrangementCopyFeedback" role="status"></span>
+            </div>
+          </div>
+        </section>
+      </section>
     </div>
   </div>
 
@@ -108,6 +151,7 @@
   <script src="assets/js/config.js" defer></script>
   <script src="assets/js/app.js" defer></script>
   <script src="assets/js/performance.js" defer></script>
+  <script src="assets/js/payment-arrangements.js" defer></script>
   <script src="assets/js/navigation.js" defer></script>
   <script src="assets/js/ui.js" defer></script>
 </body>

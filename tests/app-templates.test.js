@@ -221,13 +221,21 @@ for (const type of ['gas', 'streetlight', 'escalation', 'payment', 'insurance'])
   });
 }
 
-test('Navigation tabs and claim selector use the requested order', () => {
+test('Claims are grouped in a dropdown and other workflow buttons retain their order', () => {
   const html = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
   const navigation = html.match(/<nav class="topbar-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
   const selector = html.match(/<select id="claimType"[^>]*>([\s\S]*?)<\/select>/)[1];
-  const expectedOrder = ['gas', 'fiber', 'streetlight', 'followup', 'escalation', 'settlement', 'payment', 'insurance', 'demand'];
-  assert.deepEqual(Array.from(navigation.matchAll(/setClaimTypeFromShortcut\('([^']+)'\)/g), match => match[1]), expectedOrder);
-  assert.deepEqual(Array.from(selector.matchAll(/<option value="([^"]+)"/g), match => match[1]), expectedOrder);
+  const expectedButtons = ['followup', 'escalation', 'settlement', 'arrangements', 'payment', 'insurance', 'demand'];
+  const claimDropdown = navigation.match(/<select id="claimTemplateSelect"[^>]*>([\s\S]*?)<\/select>/)[1];
+  assert.deepEqual(Array.from(claimDropdown.matchAll(/<option value="([^"]+)"/g), match => match[1]), ['gas', 'streetlight', 'fiber']);
+  assert.match(navigation, /for="claimTemplateSelect"/);
+  assert.match(navigation, /id="claimTemplateSelect"[^>]*aria-label="Claims"/);
+  assert.match(navigation, /<span class="claims-caption" aria-hidden="true">Claims <span class="claims-chevron">▾<\/span><\/span>/);
+  assert.match(navigation, /onchange="setClaimTypeFromShortcut\(this.value\)"/);
+  assert.match(claimDropdown, /value="" disabled/);
+  assert.match(claimDropdown, /value="gas" selected/);
+  assert.deepEqual(Array.from(navigation.matchAll(/setClaimTypeFromShortcut\('([^']+)'\)/g), match => match[1]), expectedButtons);
+  assert.deepEqual(Array.from(selector.matchAll(/<option value="([^"]+)"/g), match => match[1]), ['gas', 'streetlight', 'fiber', ...expectedButtons]);
 });
 
 test('Shortened tab labels match their selected-template labels', () => {
@@ -235,9 +243,12 @@ test('Shortened tab labels match their selected-template labels', () => {
   const navigation = html.match(/<nav class="topbar-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
   const tabs = Object.fromEntries(Array.from(navigation.matchAll(/setClaimTypeFromShortcut\('([^']+)'\)"[^>]*>([^<]+)<\/button>/g), match => [match[1], match[2]]));
   const options = Object.fromEntries(Array.from(html.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g), match => [match[1], match[2]]));
-  assert.equal(tabs.fiber, 'Fiber Optic');
+  assert.match(navigation, /<option value="fiber">Fiber Optic<\/option>/);
+  assert.match(navigation, /<option value="gas" selected>Gas<\/option>/);
   assert.equal(options.fiber, 'Fiber Optic Communications');
-  for (const [type, label] of Object.entries({ gas: 'Gas', payment: 'Payment Info.', insurance: 'Insurance Adj.', demand: 'Demand Req.' })) {
+  assert.equal(tabs.arrangements, 'Payment Plans');
+  assert.equal(options.arrangements, 'Payment Arrangements');
+  for (const [type, label] of Object.entries({ payment: 'Payment Info.', insurance: 'Insurance Adj.', demand: 'Demand Req.' })) {
     assert.equal(tabs[type], label);
     assert.equal(options[type], label);
   }
@@ -470,7 +481,7 @@ test('Unavailable saved client does not overwrite an available preserved selecti
 });
 
 test('Current version matches the Beta release date', () => {
-  const expectedVersion = 'v2026-11-23 - Beta';
+  const expectedVersion = 'v2026-12-02 - Beta';
   const config = fs.readFileSync(path.join(projectRoot, 'assets/js/config.js'), 'utf8');
   const html = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
 

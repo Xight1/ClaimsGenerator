@@ -13,7 +13,7 @@ function setClaimTypeFromShortcut(type) {
   if (claimType) claimType.value = type;
   if (settlementClaimType) settlementClaimType.value = type;
   if (typeof handleClaimTypeChange === 'function') handleClaimTypeChange();
-  const targetId = type === 'settlement' ? 'settlementCalculatorPanel' : 'claimWorkspace';
+  const targetId = { settlement: 'settlementCalculatorPanel', arrangements: 'paymentArrangementsPanel' }[type] || 'claimWorkspace';
   requestAnimationFrame(() => {
     document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });

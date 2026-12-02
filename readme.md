@@ -1,4 +1,16 @@
-# Claims Generator v2026-11-23 - Beta
+# Claims Generator v2026-12-02 - Beta
+
+## 2026-12-02 — Claims dropdown
+
+Gas, Streetlight, and Fiber Optic are grouped in a single rounded Claims ▾ control that matches the other navigation buttons. It highlights when a claim template is active; the Selected Template heading identifies the specific type. The native select retains keyboard support and an accessible Claims label. Payment Arrangements is shortened to Payment Plans in the topbar only. Client restrictions, email wording, and calculator behavior are unchanged. Layout has not been browser-verified.
+
+## 2026-12-02 — Payment Arrangements
+
+The Payment Arrangements tab, next to Settlement, accepts a total, 1–120 monthly payments, and a first payment date. It displays a summary and copyable proposed arrangement with every installment's amount and due date. No interest or fees are added, and the wording requests acceptance rather than asserting an agreement or promising claim closure. Confirm terms and authority before sending.
+
+Amounts are calculated in integer cents. Payments are equal when possible; otherwise remaining cents are added to the final installment so the sum equals the total exactly. Each payment must be at least one cent. Dates keep the original day of the month, using the last day of shorter months without shifting later payments or adjusting weekends/holidays. The first installment is due on the selected date, and the last is due the selected number of payments minus one months later. Past dates are allowed for preparing historical plans.
+
+Invalid/incomplete inputs clear the preview and disable copying. Reset clears only the arrangement. Other tabs retain their own state; no plan is saved across page reloads. Run `node --test` for calculations, rounding, dates, validation, copying, and navigation checks. This release uses text-based tests, not browser/layout verification.
 
 ## 2026-12-02 — Client lists by template
 
